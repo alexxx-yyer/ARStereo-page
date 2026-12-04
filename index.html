@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARStereo: Rethinking Monocular Geometry Priors for Zero-Shot Non-Lambertian Stereo Matching</title>
+  <meta name="description" content="ARStereo (AAAI 2027) adapts a frozen monocular depth foundation model into matching-aware stereo features and surface-consistency guidance, and introduces the ARS dataset, for zero-shot stereo matching on mirrors, glass and other non-Lambertian surfaces.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ARStereo (AAAI 2027)">
+  <meta property="og:description" content="Rethinking Monocular Geometry Priors for Zero-Shot Non-Lambertian Stereo Matching">
+  <!-- og:image must be an absolute URL: update it if the repository name changes -->
+  <meta property="og:image" content="https://alexxx-yyer.github.io/ARStereo-page/assets/images/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%230ea5e9'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='21.5' font-family='Arial' font-weight='700' font-size='14' text-anchor='middle' fill='white'%3EAR%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- ============================ NAV ============================ -->
+  <nav class="nav" aria-label="Sections">
+    <div class="nav-inner">
+      <a class="brand" href="#top">ARStereo</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#dataset">ARS Dataset</a>
+        <a href="#results">Results</a>
+        <a href="#pointcloud">3D Viewer</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+      <a class="btn small nav-cta" href="https://github.com/alexxx-yyer/ARStereo" target="_blank" rel="noopener">Code ↗</a>
+    </div>
+  </nav>
+
+  <!-- ============================ HERO ============================ -->
+  <header class="hero" id="top">
+    <div class="hero-inner">
+      <h1><span class="grad">ARStereo</span>: Rethinking Monocular Geometry Priors for Zero-Shot Non-Lambertian Stereo Matching</h1>
+
+      <!-- Author homepages: wrap a name in <a href="...">…</a> to link it. -->
+      <div class="authors">
+        <span>Zhiyue Zhang<sup>*</sup></span>,
+        <span>Muxin Liu<sup>*</sup></span>,
+        <span>Xiaoyang Lyu</span>,
+        <span>Xiaojuan Qi<sup>†</sup></span>
+      </div>
+      <div class="affil">The University of Hong Kong</div>
+      <div class="notes"><sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Corresponding author</div>
+      <div class="venue">AAAI 2027</div>
+
+      <!-- When a link is ready: replace the <span aria-disabled> with <a class="btn" href="...">, and drop the "Soon" badge. -->
+      <div class="actions" aria-label="Project links">
+        <span class="btn" aria-disabled="true" title="Coming soon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5M9 13h6M9 17h4"/></svg>
+          Paper <span class="soon">Soon</span>
+        </span>
+        <span class="btn" aria-disabled="true" title="Coming soon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3-3 3M13 15h3"/></svg>
+          arXiv <span class="soon">Soon</span>
+        </span>
+        <a class="btn" href="https://github.com/alexxx-yyer/ARStereo" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.55-1.14-4.55-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.35 9.35 0 0 1 12 6.96c.85 0 1.71.12 2.51.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.1 10.1 0 0 0 22 12.23C22 6.58 17.52 2 12 2z"/></svg>
+          Code
+        </a>
+        <span class="btn" aria-disabled="true" title="Coming soon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+          ARS Dataset <span class="soon">Soon</span>
+        </span>
+      </div>
+
+      <p class="tldr"><b>TL;DR</b>Where binocular matching breaks on mirrors and glass, a frozen monocular depth model still offers a plausible surface. ARStereo turns that prior into <strong>matching-aware stereo features</strong> and a <strong>surface-consistency cue for refinement</strong>, and trains on <strong>25K path-traced non-Lambertian stereo pairs</strong>, reaching state of the art on Booster without giving up zero-shot accuracy on KITTI and Middlebury.</p>
+    </div>
+
+    <!-- showcase: in-the-wild videos -->
+    <div class="showcase card white" id="showcase">
+      <div class="showcase-head">
+        <h3>Zero-shot on real mirrors &amp; glass</h3>
+        <span class="label">Apple Vision Pro captures · no fine-tuning</span>
+      </div>
+      <div class="stage" style="--ar: 2 / 1;">
+        <video id="showcase-video" autoplay loop muted playsinline preload="metadata" aria-label="Disparity comparison video"></video>
+      </div>
+      <p class="stage-cap" id="showcase-caption"></p>
+      <div class="thumbs" id="showcase-thumbs" role="tablist" aria-label="Choose a clip"></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================ ABSTRACT ============================ -->
+    <section class="section" id="abstract">
+      <div class="prose">
+        <div class="head"><h2>Abstract</h2></div>
+        <p class="abstract">Recent stereo foundation models, enabled by large-scale training data and pretrained visual representations, have demonstrated strong zero-shot generalization across diverse scenes. Nevertheless, they remain unreliable on non-Lambertian surfaces, such as reflective and transparent objects, where view-dependent appearance makes binocular correspondence inherently ambiguous. Although targeted training data can improve performance in these challenging regions, excessive specialization may compromise the general matching capability of stereo foundation models. To address this challenge, we propose <strong>ARStereo</strong>, a framework that combines complementary model-level and data-level designs. At the model level, we introduce a Monocular-to-Stereo Adapter (M2SA), which transforms intermediate representations from a frozen monocular depth foundation model into multi-scale, matching-aware structural features before cost-volume construction. We further incorporate surface-consistency guidance into recurrent refinement, leveraging local geometric discrepancies between monocular and stereo estimates to guide disparity updates. Together, these designs enable the stereo network to exploit hierarchical geometric priors as effective complementary cues when binocular evidence is unreliable. At the data level, we construct the Ambiguous Regions Stereo (ARS) dataset, comprising 25K synthetic stereo pairs with diverse objects, non-Lambertian materials, and illumination conditions. By balancing ARS with general stereo training data, ARStereo improves matching in challenging regions while preserving broad zero-shot generalization. Experiments show that ARStereo achieves state-of-the-art performance on Booster and substantial improvements on reflective and transparent regions, while maintaining leading or competitive zero-shot accuracy on KITTI and Middlebury. Qualitative results further demonstrate robust generalization to in-the-wild non-Lambertian scenes.</p>
+      </div>
+    </section>
+
+    <!-- ============================ METHOD ============================ -->
+    <section class="section" id="method">
+      <div class="wrap">
+        <div class="head">
+          <h2>Method</h2>
+          <p>Use the monocular prior twice: as structure inside the matching features, and as a surface-shape check during refinement.</p>
+        </div>
+
+        <div class="card white">
+          <figure class="figure">
+            <a class="zoom" href="assets/images/architecture.webp" target="_blank" rel="noopener" title="Open full size">
+              <img src="assets/images/architecture.webp" width="2940" height="1537" loading="lazy" alt="ARStereo architecture: frozen DINOv2 encoder, M2SA adapters, cost volume and aggregation, GRU refinement with the SCG module">
+            </a>
+            <figcaption class="figcap"><strong>(a)</strong> M2SA converts frozen DA3-Mono encoder features into multi-scale stereo features for cost-volume construction and initial disparity; the GRU then refines disparity under Surface-Consistency Guidance. <strong>(b)</strong> M2SA: stereo channel adaptation, pyramid scale alignment and local matching refinement. <strong>(c)</strong> SCG: the normal discrepancy between the monocular and stereo branches is fused into the context feature.</figcaption>
+          </figure>
+        </div>
+
+        <div class="ideas">
+          <article class="idea">
+            <span class="tag model">MODEL</span>
+            <h4>Monocular-to-Stereo Adapter</h4>
+            <p>Intermediate DINOv2 features of the frozen DA3-Mono model are converted into multi-scale, matching-aware features <em>before</em> the cost volume is built, so hierarchical geometry enters correspondence itself rather than being bolted on afterwards.</p>
+          </article>
+          <article class="idea">
+            <span class="tag model">MODEL</span>
+            <h4>Surface-Consistency Guidance</h4>
+            <p>Surface normals from the monocular depth and from the current disparity are compared at every GRU step. Their discrepancy steers each update, anchoring disparity to a plausible surface where binocular evidence is ambiguous.</p>
+          </article>
+          <article class="idea">
+            <span class="tag data">DATA</span>
+            <h4>ARS Dataset</h4>
+            <p>25K path-traced stereo pairs of mirrors, glass, transparent and highly specular objects, balanced with general stereo data so the model gains on ambiguous regions without over-specializing.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ DATASET ============================ -->
+    <section class="section" id="dataset">
+      <div class="wrap">
+        <div class="head">
+          <h2>Ambiguous Regions Stereo (ARS) Dataset</h2>
+          <p>Dense stereo supervision for the materials existing synthetic datasets rarely cover.</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="num">25K</div><div class="what">rectified stereo pairs with dense disparity and normal maps</div></div>
+          <div class="stat"><div class="num">≤ 8</div><div class="what">illuminations per scene and camera, sharing one disparity map</div></div>
+          <div class="stat"><div class="num">Cycles</div><div class="what">path tracing resolves reflection and transmission per ray</div></div>
+          <div class="stat"><div class="num">4</div><div class="what">target material families: mirrors, glass, transparent and specular</div></div>
+        </div>
+
+        <div class="card white" style="margin-top: 18px;">
+          <figure class="figure">
+            <a class="zoom" href="assets/images/ars_lighting.webp" target="_blank" rel="noopener" title="Open full size">
+              <img src="assets/images/ars_lighting.webp" width="2590" height="730" loading="lazy" alt="Four ARS scenes, each rendered under a bright and a dark illumination">
+            </a>
+            <figcaption class="figcap"><strong>Illumination groups.</strong> Each column is one ARS scene rendered under two of its lighting conditions (top / bottom). Geometry and camera are fixed, so illumination is the only factor that changes; red ellipses mark reflective and transparent objects whose appearance shifts with the light.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ RESULTS ============================ -->
+    <section class="section" id="results">
+      <div class="wrap">
+        <div class="head">
+          <h2>Results</h2>
+          <p>Zero-shot: every method uses its officially released best checkpoint under an identical protocol.</p>
+        </div>
+
+        <div class="results-top">
+          <div>
+            <div class="stats two" id="stat-tiles"></div>
+            <div class="claims">
+              <p><strong>Non-Lambertian benchmarks.</strong> ARStereo ranks first on Booster and on the reflective regions of KITTI 2012. The lowest RMSE together with the lowest RICE indicates predictions anchored to scene geometry rather than to the appearance under one particular lighting.</p>
+              <p><strong>Conventional benchmarks.</strong> First on KITTI 2015 and Middlebury 2021, tied first on KITTI 2012 and competitive on Middlebury v3: adapting monocular priors toward ambiguous regions does not cost zero-shot generalization.</p>
+            </div>
+            <details class="explain">
+              <summary>What is RICE?</summary>
+              <p><strong>Relative Illumination-Consistency Error.</strong> For a scene seen under several lightings with fixed geometry and camera, RICE takes the per-pixel standard deviation of log-disparity across lightings and averages it over pixels (×100). It needs no ground truth and measures consistency rather than correctness, so it is always read together with RMSE.</p>
+            </details>
+          </div>
+          <div class="card white">
+            <figure class="figure">
+              <a class="zoom" href="assets/images/teaser.webp" target="_blank" rel="noopener" title="Open full size">
+                <img src="assets/images/teaser.webp" width="993" height="1180" loading="lazy" alt="RMSE scatter plots on KITTI 2012/2015, Middlebury 2021 and Booster, and Booster visual comparison">
+              </a>
+              <figcaption class="figcap"><strong>Top:</strong> RMSE against recent stereo methods. <strong>Bottom:</strong> Booster scenes vs. FoundationStereo and PromptStereo.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <h3 class="sub">Benchmarks</h3>
+        <p class="sub-lede">Lower is better for every metric. EPE and RMSE in pixels, BP-<i>n</i> in percent; All = all valid pixels, Noc = non-occluded.</p>
+        <div class="card">
+          <div class="tabbar">
+            <div class="tabs" role="tablist" aria-label="Benchmark" id="table-tabs"></div>
+          </div>
+          <div class="table-scroll"><table class="res" id="result-table"></table></div>
+          <p class="table-note" id="table-note"></p>
+          <div class="legend"><span><i class="l1">1st</i>best</span><span><i class="l2">2nd</i>second</span><span><i class="l3">3rd</i>third</span></div>
+        </div>
+
+        <h3 class="sub">Booster: transparent and specular objects</h3>
+        <p class="sub-lede">Disparity, BAD-2 and MAE maps against recent stereo foundation models.</p>
+        <div class="card white">
+          <div class="tabbar" style="margin-top: 0;">
+            <div class="tabs" role="tablist" aria-label="Booster scene" id="booster-tabs">
+              <button class="tab" type="button" role="tab" data-target="oven" aria-selected="true">Oven</button>
+              <button class="tab" type="button" role="tab" data-target="glassdoor" aria-selected="false">Glass door</button>
+              <button class="tab" type="button" role="tab" data-target="fridge" aria-selected="false">Fridge</button>
+            </div>
+          </div>
+          <div id="booster-panels">
+            <figure class="figure switch-panel" data-key="oven">
+              <img src="assets/images/booster/booster-oven.webp" width="2628" height="953" loading="lazy" alt="Booster oven scene: disparity, BAD-2 and MAE for each method">
+              <figcaption class="figcap"><strong>Oven.</strong> A glossy toaster oven with a transparent glass door.</figcaption>
+            </figure>
+            <figure class="figure switch-panel" data-key="glassdoor" hidden>
+              <img src="assets/images/booster/booster-mouthwash.webp" width="2628" height="953" loading="lazy" alt="Booster glass-door scene: disparity, BAD-2 and MAE for each method">
+              <figcaption class="figcap"><strong>Glass door.</strong> A dim room behind a framed glass door; baselines hallucinate the frame and warp the far wall.</figcaption>
+            </figure>
+            <figure class="figure switch-panel" data-key="fridge" hidden>
+              <img src="assets/images/booster/booster-fridge.webp" width="2628" height="953" loading="lazy" alt="Booster low-light fridge scene: disparity, BAD-2 and MAE for each method">
+              <figcaption class="figcap"><strong>Fridge, low light.</strong> A reflective appliance and glass panel in a near-dark scene.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <h3 class="sub">In the wild: Spatial Video Dataset</h3>
+        <p class="sub-lede">Real captures from an Apple Vision Pro, each method using its best checkpoint trained on mixed datasets.</p>
+        <div class="card white">
+          <figure class="figure">
+            <a class="zoom" href="assets/images/svd_comparison.webp" target="_blank" rel="noopener" title="Open full size">
+              <img src="assets/images/svd_comparison.webp" width="2970" height="1202" loading="lazy" alt="Qualitative comparison on three SVD scenes across eight methods">
+            </a>
+            <figcaption class="figcap">Several methods generalize well, but ARStereo more consistently reconstructs ambiguous regions such as glass doors, glossy floors and mirrors.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ POINT CLOUDS ============================ -->
+    <section class="section" id="pointcloud">
+      <div class="wrap">
+        <div class="head">
+          <h2>Interactive 3D</h2>
+          <p>Point-cloud sequences back-projected from ARStereo disparity on real captures. The inset plays the left input in sync.</p>
+        </div>
+        <div class="card">
+          <div class="viewer" id="viewer">
+            <video class="viewer-overlay" id="viewer-overlay" autoplay loop muted playsinline hidden></video>
+            <div class="viewer-poster" id="viewer-poster">
+              <img id="viewer-poster-img" alt="">
+              <div class="inner">
+                <button class="btn" type="button" id="viewer-launch">Launch 3D viewer</button>
+                <p>Streams a recorded point-cloud sequence (64–86 MB per scene).</p>
+              </div>
+            </div>
+          </div>
+          <div class="viewer-hints" aria-hidden="true">
+            <span><kbd>L-drag</kbd> rotate</span>
+            <span><kbd>R-drag</kbd> / <kbd>WASD</kbd> move</span>
+            <span><kbd>scroll</kbd> zoom</span>
+          </div>
+          <div class="thumbs" id="viewer-thumbs" role="tablist" aria-label="Choose a scene"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ BIBTEX ============================ -->
+    <section class="section" id="bibtex">
+      <div class="prose">
+        <div class="head"><h2>BibTeX</h2></div>
+        <div class="bib">
+          <button class="btn small" type="button" id="copy-bib">Copy</button>
+<pre id="bib-text">@inproceedings{zhang2027arstereo,
+  title     = {ARStereo: Rethinking Monocular Geometry Priors for Zero-Shot Non-Lambertian Stereo Matching},
+  author    = {Zhang, Zhiyue and Liu, Muxin and Lyu, Xiaoyang and Qi, Xiaojuan},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>ARStereo · AAAI 2027 · The University of Hong Kong</p>
+    <p>Interactive 3D viewer powered by <a href="https://viser.studio" target="_blank" rel="noopener">viser</a>.</p>
+  </footer>
+
+  <script src="assets/js/tables.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

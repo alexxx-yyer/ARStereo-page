@@ -1,0 +1,273 @@
+/* ARStereo project page interactions. No build step, no dependencies. */
+(function () {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ------------------------------------------------------------------
+   * 1. Showcase videos (hero). Apple Vision Pro captures, zero-shot.
+   * ------------------------------------------------------------------ */
+  const SHOWCASE = [
+    { id: "0147", label: "Mirror", caption: "ARStereo recovers the geometry of the mirror itself rather than the reflected scene." },
+    { id: "0146", label: "Mirror, moving", caption: "Depth on the mirror surface stays stable as the viewpoint moves." },
+    { id: "0145", label: "Glass", caption: "ARStereo estimates the glass surface itself, not the structure visible through it." },
+    { id: "0082", label: "Glass door", caption: "Walking through a glass door, the prediction stays on the glass instead of the background." },
+    { id: "0144", label: "Glass + mesh", caption: "The front face of the glass is recovered, not the wire mesh behind it." },
+    { id: "0039", label: "Close range", caption: "Even at close range, the glass front surface remains clean." },
+  ].map((c) => ({ ...c, src: `assets/dynamic/${c.id}.mp4`, thumb: `assets/dynamic/thumbs/${c.id}.jpg` }));
+
+  function thumbButton(item, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "thumb";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", "false");
+    b.innerHTML = `<img src="${item.thumb}" alt="" loading="lazy"><span>${item.label}</span>`;
+    b.title = item.label;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function setActive(container, index) {
+    [...container.children].forEach((el, k) => {
+      el.classList.toggle("active", k === index);
+      el.setAttribute("aria-selected", String(k === index));
+    });
+  }
+
+  (function initShowcase() {
+    const video = $("#showcase-video");
+    const caption = $("#showcase-caption");
+    const thumbs = $("#showcase-thumbs");
+    if (!video || !thumbs) return;
+    function show(i) {
+      const c = SHOWCASE[i];
+      video.src = c.src;
+      if (reduceMotion) { video.removeAttribute("autoplay"); video.controls = true; }
+      else video.play().catch(() => {});
+      caption.textContent = c.caption;
+      setActive(thumbs, i);
+    }
+    SHOWCASE.forEach((c, i) => thumbs.appendChild(thumbButton(c, () => show(i))));
+    show(0);
+  })();
+
+  /* ------------------------------------------------------------------
+   * 2. Result tables, rendered from tables.js (parsed from the paper).
+   * ------------------------------------------------------------------ */
+  const T = window.ARSTEREO_TABLES || {};
+  const AN = ["All", "Noc"];
+  const TABLES = [
+    {
+      key: "booster", label: "Booster (Q)",
+      groups: ["RMSE", "EPE", "BP-3", "BP-4", "RICE"],
+      note: "Booster at quarter resolution: indoor scenes rich in specular and transparent surfaces. RICE measures how much the prediction changes with illumination alone.",
+    },
+    {
+      key: "kittiRefl", label: "KITTI 2012 · reflective",
+      groups: ["RMSE", "EPE", "BP-3"],
+      note: "Reflective regions of KITTI 2012 (car bodies, windows).",
+    },
+    {
+      key: "standard", label: "KITTI & Middlebury",
+      groups: ["KITTI 12", "KITTI 15", "Midd. 2021", "Midd. v3 (Q)"],
+      note: "RMSE on conventional benchmarks. ARStereo ranks first on KITTI 2015 and Middlebury 2021, ties PromptStereo on KITTI 2012, and stays competitive on Middlebury v3, where S2M2 is best.",
+    },
+  ];
+
+  function renderTable(def) {
+    const rows = T[def.key] || [];
+    const table = $("#result-table");
+    let html = "<thead><tr><th rowspan=\"2\">Method</th>";
+    def.groups.forEach((g) => { html += `<th class="grp" colspan="2">${g}</th>`; });
+    html += "</tr><tr>";
+    def.groups.forEach(() => { AN.forEach((a) => { html += `<th>${a}</th>`; }); });
+    html += "</tr></thead><tbody>";
+    rows.forEach((r) => {
+      html += `<tr${r.ours ? " class=\"ours\"" : ""}><td>${r.ours ? "ARStereo (Ours)" : r.name}</td>`;
+      r.vals.forEach(([v, rank], k) => {
+        const cls = [rank ? `r${rank}` : "", k % 2 === 0 ? "split" : ""].filter(Boolean).join(" ");
+        html += `<td${cls ? ` class="${cls}"` : ""}>${v}</td>`;
+      });
+      html += "</tr>";
+    });
+    html += "</tbody>";
+    table.innerHTML = html;
+    $("#table-note").textContent = def.note;
+  }
+
+  (function initTables() {
+    const tabs = $("#table-tabs");
+    if (!tabs || !T.booster) return;
+    TABLES.forEach((def, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab";
+      b.setAttribute("role", "tab");
+      b.textContent = def.label;
+      b.addEventListener("click", () => {
+        [...tabs.children].forEach((t, k) => t.setAttribute("aria-selected", String(k === i)));
+        renderTable(def);
+      });
+      tabs.appendChild(b);
+    });
+    tabs.firstElementChild.click();
+  })();
+
+  /* ------------------------------------------------------------------
+   * 3. Headline numbers, computed from the same table data.
+   * ------------------------------------------------------------------ */
+  function compare(key, col) {
+    const rows = T[key];
+    const ours = rows.find((r) => r.ours);
+    let best = null;
+    rows.forEach((r) => {
+      if (r.ours) return;
+      const v = parseFloat(r.vals[col][0]);
+      if (!best || v < best.v) best = { v, name: r.name };
+    });
+    const o = parseFloat(ours.vals[col][0]);
+    return { o: ours.vals[col][0], best, pct: Math.round((1 - o / best.v) * 100), rank: ours.vals[col][1] };
+  }
+
+  (function initStats() {
+    const box = $("#stat-tiles");
+    if (!box || !T.booster) return;
+    const rmse = compare("booster", 0);
+    const rice = compare("booster", 8);
+    const epe = compare("booster", 2);
+    const k15 = compare("standard", 2);
+    const m21 = compare("standard", 4);
+    const tiles = [
+      { num: rmse.o, unit: "px", what: "RMSE on Booster (All)", delta: `${rmse.pct}% lower than ${rmse.best.name} (${rmse.best.v.toFixed(2)})` },
+      { num: rice.o, unit: "", what: "RICE on Booster: most consistent under changing light", delta: `${rice.pct}% lower than ${rice.best.name} (${rice.best.v.toFixed(2)})` },
+      { num: epe.o, unit: "px", what: "EPE on Booster (All)", delta: `${epe.pct}% lower than ${epe.best.name} (${epe.best.v.toFixed(2)})` },
+      { num: "1st", unit: "", what: "zero-shot RMSE on KITTI 2015 and Middlebury 2021", delta: `${k15.o} / ${m21.o} px (All)` },
+    ];
+    // Guard: the "1st" tile must stay true if the data changes.
+    if (k15.rank !== 1 || m21.rank !== 1) tiles.pop();
+    box.innerHTML = tiles.map((t) =>
+      `<div class="stat"><div class="num">${t.num}${t.unit ? `<small>${t.unit}</small>` : ""}</div>` +
+      `<div class="what">${t.what}</div><div class="delta">${t.delta}</div></div>`).join("");
+  })();
+
+  /* ------------------------------------------------------------------
+   * 4. Booster scene tabs.
+   * ------------------------------------------------------------------ */
+  (function initBoosterTabs() {
+    const tabs = $("#booster-tabs");
+    const panels = document.querySelectorAll("#booster-panels .switch-panel");
+    if (!tabs) return;
+    tabs.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+        panels.forEach((p) => { p.hidden = p.dataset.key !== btn.dataset.target; });
+      });
+    });
+  })();
+
+  /* ------------------------------------------------------------------
+   * 5. Interactive point clouds (viser playback), loaded on demand.
+   *    Recordings: tools/ply_to_viser.py -> assets/pointcloud/recordings/
+   * ------------------------------------------------------------------ */
+  const VISER_CLIENT = "viser-client/";
+  const CAMERA = { position: "0,0,-5", lookAt: "0,0,0", up: "0,-1,0" };
+  const NAMES = { "0147": "Mirror", "0146": "Mirror, moving", "0082": "Glass door" };
+  const SCENES = ["0147", "0083", "0035", "0146", "0040", "0044", "0082", "0088", "0089"].map((id) => ({
+    id,
+    label: NAMES[id] || `Scene ${id}`,
+    recording: `assets/pointcloud/recordings/${id}.viser`,
+    thumb: `assets/pointcloud/thumbs/${id}.jpg`,
+    overlay: `assets/pointcloud/overlays/${id}.mp4`,
+  }));
+
+  (function initViewer() {
+    const viewer = $("#viewer");
+    const thumbs = $("#viewer-thumbs");
+    const poster = $("#viewer-poster");
+    const posterImg = $("#viewer-poster-img");
+    const overlay = $("#viewer-overlay");
+    const launch = $("#viewer-launch");
+    if (!viewer || !SCENES.length) return;
+
+    const abs = (p) => new URL(p, document.baseURI).href;
+    let current = 0;
+    let launched = false;
+
+    function src(s) {
+      const q = new URLSearchParams({
+        playbackPath: abs(s.recording),
+        initialCameraPosition: CAMERA.position,
+        initialCameraLookAt: CAMERA.lookAt,
+        initialCameraUp: CAMERA.up,
+        darkMode: "",
+      });
+      return abs(VISER_CLIENT) + "?" + q.toString();
+    }
+
+    function load(i) {
+      const s = SCENES[i];
+      viewer.querySelectorAll("iframe").forEach((f) => f.remove());
+      const iframe = document.createElement("iframe");
+      iframe.title = `3D point cloud: ${s.label}`;
+      iframe.allow = "fullscreen; xr-spatial-tracking";
+      iframe.src = src(s);
+      viewer.appendChild(iframe);
+      poster.hidden = true;
+      overlay.hidden = false;
+      overlay.src = s.overlay;
+      overlay.play().catch(() => {});
+    }
+
+    function select(i) {
+      current = i;
+      setActive(thumbs, i);
+      posterImg.src = SCENES[i].thumb;
+      if (launched) load(i);
+    }
+
+    SCENES.forEach((s, i) => thumbs.appendChild(thumbButton(s, () => select(i))));
+    launch.addEventListener("click", () => { launched = true; load(current); });
+    select(0);
+  })();
+
+  /* ------------------------------------------------------------------
+   * 6. Copy BibTeX.
+   * ------------------------------------------------------------------ */
+  (function initCopy() {
+    const btn = $("#copy-bib");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const text = $("#bib-text").textContent;
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+        else {
+          const ta = document.createElement("textarea");
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); ta.remove();
+        }
+        btn.textContent = "Copied";
+      } catch (e) {
+        btn.textContent = "Copy failed";
+      }
+      setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+    });
+  })();
+
+  /* ------------------------------------------------------------------
+   * 7. Scroll-spy for the nav.
+   * ------------------------------------------------------------------ */
+  (function initSpy() {
+    const links = [...document.querySelectorAll(".nav-links a")];
+    const map = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+    const sections = [...map.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+    if (!("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.classList.toggle("active", a === map.get(e.target.id)));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    sections.forEach((s) => io.observe(s));
+  })();
+})();
