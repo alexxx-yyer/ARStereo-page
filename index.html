@@ -81,7 +81,7 @@
     <!-- showcase: in-the-wild videos -->
     <div class="showcase card white" id="showcase">
       <div class="showcase-head">
-        <h3>Zero-shot on real mirrors &amp; glass</h3>
+        <h3>Zero-shot on real mirrors <span class="amp">&amp;</span> glass</h3>
         <span class="label">Apple Vision Pro captures · no fine-tuning</span>
       </div>
       <div class="stage" style="--ar: 2 / 1;">
@@ -106,7 +106,6 @@
       <div class="wrap">
         <div class="head">
           <h2>Method</h2>
-          <p>Use the monocular prior twice: as structure inside the matching features, and as a surface-shape check during refinement.</p>
         </div>
 
         <div class="card white">
@@ -143,7 +142,7 @@
       <div class="wrap">
         <div class="head">
           <h2>Ambiguous Regions Stereo (ARS) Dataset</h2>
-          <p>Dense stereo supervision for the materials existing synthetic datasets rarely cover. Download it from <a href="https://huggingface.co/datasets/AlexCheung1124/ARStereo-Dataset" target="_blank" rel="noopener">Hugging Face ↗</a> (CC BY 4.0).</p>
+          <p>Dense stereo supervision for the materials existing synthetic datasets rarely cover. Download it from <a href="https://huggingface.co/datasets/AlexCheung1124/ARStereo-Dataset" target="_blank" rel="noopener">Hugging Face ↗</a>.</p>
         </div>
 
         <div class="stats">
@@ -169,7 +168,6 @@
       <div class="wrap">
         <div class="head">
           <h2>Results</h2>
-          <p>Zero-shot: every method uses its officially released best checkpoint under an identical protocol.</p>
         </div>
 
         <div class="results-top">
@@ -230,17 +228,6 @@
             </figure>
           </div>
         </div>
-
-        <h3 class="sub">In the wild: Spatial Video Dataset</h3>
-        <p class="sub-lede">Real captures from an Apple Vision Pro, each method using its best checkpoint trained on mixed datasets.</p>
-        <div class="card white">
-          <figure class="figure">
-            <a class="zoom" href="assets/images/svd_comparison.webp" target="_blank" rel="noopener" title="Open full size">
-              <img src="assets/images/svd_comparison.webp" width="2970" height="1202" loading="lazy" alt="Qualitative comparison on three SVD scenes across eight methods">
-            </a>
-            <figcaption class="figcap">Several methods generalize well, but ARStereo more consistently reconstructs ambiguous regions such as glass doors, glossy floors and mirrors.</figcaption>
-          </figure>
-        </div>
       </div>
     </section>
 
@@ -257,15 +244,15 @@
             <div class="viewer-poster" id="viewer-poster">
               <img id="viewer-poster-img" alt="">
               <div class="inner">
-                <button class="btn" type="button" id="viewer-launch">Launch 3D viewer</button>
-                <p>Streams a recorded point-cloud sequence (7–17 MB per scene).</p>
+                <p id="viewer-status" role="status">Loading 3D point clouds…</p>
+                <button class="btn small" type="button" id="viewer-retry" hidden>Try again</button>
               </div>
             </div>
           </div>
           <div class="viewer-hints" aria-hidden="true">
             <span><kbd>L-drag</kbd> rotate</span>
             <span><kbd>R-drag</kbd> / <kbd>WASD</kbd> move</span>
-            <span><kbd>scroll</kbd> zoom</span>
+            <span><kbd>click</kbd>, then <kbd>scroll</kbd> zoom</span>
           </div>
           <div class="thumbs" id="viewer-thumbs" role="tablist" aria-label="Choose a scene"></div>
         </div>
@@ -295,6 +282,7 @@
   </footer>
 
   <script src="assets/js/tables.js"></script>
+  <script src="assets/js/pointcloud.js"></script>
   <script src="assets/js/main.js"></script>
 </body>
 </html>

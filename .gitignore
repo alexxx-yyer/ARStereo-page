@@ -7,5 +7,5 @@ __pycache__/
 *.pyc
 .venv*/
 
-# Full-resolution recordings, input of tools/shrink_viser.py
+# Full-resolution recordings, input of tools/viser_to_web.py
 /raw/

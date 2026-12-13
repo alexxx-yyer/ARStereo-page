@@ -11,18 +11,20 @@ Usage
     # one scene: a directory containing frame_0000.ply, frame_0001.ply, ...
     python tools/ply_to_viser.py \
         --input  /path/to/scene_frames \
-        --output assets/pointcloud/recordings/scene01.viser \
+        --output raw/scene01.viser \
         --fps 10 --point-size 0.004
 
     # batch: each subdirectory of --input becomes one <name>.viser in --output-dir
     python tools/ply_to_viser.py \
         --input  /path/to/all_scenes \
-        --output-dir assets/pointcloud/recordings \
+        --output-dir raw \
         --batch --fps 10
 
 A single .ply (not a sequence) also works — it just produces a 1-frame recording.
 
-After exporting, build the client once and commit it:
+Then pack the recordings for the page with tools/viser_to_web.py.
+
+Build the client once and commit it:
     viser-build-client --output-dir viser-client/
 """
 from __future__ import annotations

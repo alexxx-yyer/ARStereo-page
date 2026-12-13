@@ -14,6 +14,7 @@
     { id: "0082", label: "Glass door", caption: "Walking through a glass door, the prediction stays on the glass instead of the background." },
     { id: "0144", label: "Glass + mesh", caption: "The front face of the glass is recovered, not the wire mesh behind it." },
     { id: "0039", label: "Close range", caption: "Even at close range, the glass front surface remains clean." },
+    { id: "0091", label: "Window", caption: "ARStereo keeps the window pane behind the bottles closed in most frames; WAFT-Stereo, PromptStereo and FoundationStereo see through it almost throughout." },
   ].map((c) => ({ ...c, src: `assets/dynamic/${c.id}.mp4`, thumb: `assets/dynamic/thumbs/${c.id}.jpg` }));
 
   function thumbButton(item, onClick) {
@@ -167,8 +168,9 @@
   })();
 
   /* ------------------------------------------------------------------
-   * 5. Interactive point clouds (viser playback), loaded on demand.
-   *    Recordings: tools/ply_to_viser.py -> assets/pointcloud/recordings/
+   * 5. Interactive point clouds (viser playback), loaded on approach.
+   *    Scenes: tools/viser_to_web.py -> assets/pointcloud/scenes/, rebuilt
+   *    into .viser recordings by pointcloud.js.
    * ------------------------------------------------------------------ */
   const VISER_CLIENT = "viser-client/";
   const CAMERA = { position: "0,0,-5", lookAt: "0,0,0", up: "0,-1,0" };
@@ -176,7 +178,7 @@
   const SCENES = ["0147", "0083", "0035", "0146", "0040", "0044", "0082", "0088", "0089"].map((id) => ({
     id,
     label: NAMES[id] || `Scene ${id}`,
-    recording: `assets/pointcloud/recordings/${id}.viser`,
+    data: `assets/pointcloud/scenes/${id}`,
     thumb: `assets/pointcloud/thumbs/${id}.jpg`,
     overlay: `assets/pointcloud/overlays/${id}.mp4`,
   }));
@@ -186,49 +188,97 @@
     const thumbs = $("#viewer-thumbs");
     const poster = $("#viewer-poster");
     const posterImg = $("#viewer-poster-img");
+    const status = $("#viewer-status");
+    const retry = $("#viewer-retry");
     const overlay = $("#viewer-overlay");
-    const launch = $("#viewer-launch");
     if (!viewer || !SCENES.length) return;
 
-    const abs = (p) => new URL(p, document.baseURI).href;
     let current = 0;
-    let launched = false;
+    let started = false;
+    let engaged = false; // the visitor has clicked into the viewer
+    let job = null;
+    let recording = null;
 
-    function src(s) {
+    function src() {
       const q = new URLSearchParams({
-        playbackPath: abs(s.recording),
+        playbackPath: recording,
         initialCameraPosition: CAMERA.position,
         initialCameraLookAt: CAMERA.lookAt,
         initialCameraUp: CAMERA.up,
         darkMode: "",
       });
-      return abs(VISER_CLIENT) + "?" + q.toString();
+      return `${VISER_CLIENT}#${q}`;
     }
 
-    function load(i) {
-      const s = SCENES[i];
+    /* The viewer loads by itself, so it must not swallow the wheel while the
+     * visitor is only scrolling past: zoom starts after a click inside. */
+    function guardWheel(win) {
+      win.addEventListener("pointerdown", () => { engaged = true; }, true);
+      win.addEventListener("wheel", (e) => {
+        if (!engaged && !e.ctrlKey) e.stopImmediatePropagation();
+      }, { capture: true, passive: true });
+    }
+    viewer.addEventListener("pointerleave", () => { engaged = false; });
+
+    async function load() {
+      const s = SCENES[current];
+      if (job) job.abort();
+      job = new AbortController();
+      const { signal } = job;
+
       viewer.querySelectorAll("iframe").forEach((f) => f.remove());
+      if (recording) URL.revokeObjectURL(recording);
+      recording = null;
+      engaged = false;
+      overlay.pause();
+      overlay.hidden = true;
+      poster.hidden = false;
+      retry.hidden = true;
+      status.textContent = "Loading 3D point clouds…";
+
+      try {
+        const blob = await PointCloud.load(s.data, signal);
+        if (signal.aborted) return;
+        recording = URL.createObjectURL(blob);
+      } catch (e) {
+        if (signal.aborted) return;
+        console.error(e);
+        status.textContent = "The 3D scene could not be loaded.";
+        retry.hidden = false;
+        return;
+      }
+
       const iframe = document.createElement("iframe");
       iframe.title = `3D point cloud: ${s.label}`;
       iframe.allow = "fullscreen; xr-spatial-tracking";
-      iframe.src = src(s);
+      iframe.addEventListener("load", () => {
+        guardWheel(iframe.contentWindow);
+        poster.hidden = true;
+        overlay.hidden = false;
+        overlay.src = s.overlay;
+        overlay.play().catch(() => {});
+      });
+      iframe.src = src();
       viewer.appendChild(iframe);
-      poster.hidden = true;
-      overlay.hidden = false;
-      overlay.src = s.overlay;
-      overlay.play().catch(() => {});
     }
 
     function select(i) {
       current = i;
       setActive(thumbs, i);
       posterImg.src = SCENES[i].thumb;
-      if (launched) load(i);
+      if (started) load();
     }
 
     SCENES.forEach((s, i) => thumbs.appendChild(thumbButton(s, () => select(i))));
-    launch.addEventListener("click", () => { launched = true; load(current); });
+    retry.addEventListener("click", load);
     select(0);
+
+    new IntersectionObserver((entries, io) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      started = true;
+      load();
+    }, { rootMargin: "600px 0px" }).observe(viewer);
   })();
 
   /* ------------------------------------------------------------------

@@ -154,12 +154,14 @@ p.sub-lede { margin: 0 0 18px; color: var(--muted); }
 .showcase { max-width: var(--wide); margin: 36px auto 0; text-align: left; }
 .showcase-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 4px 12px; flex-wrap: wrap; }
 .showcase-head h3 { margin: 0; font: 600 16px/1.3 var(--display); color: var(--ink); }
+.amp { font-family: var(--sans); } /* the ampersand of Space Grotesk is hard to read */
 .stage { position: relative; aspect-ratio: var(--ar, 2 / 1); background: #0b0f19; border-radius: var(--radius-sm); overflow: hidden; }
 .stage video { width: 100%; height: 100%; object-fit: contain; }
 .stage-cap { margin: 12px 4px 4px; font-size: 14px; color: var(--ink-2); min-height: 1.7em; }
 
 /* thumbnail case selector */
-.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px; }
+.thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.thumbs .thumb { flex: 0 0 107px; }
 .thumb {
   position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer;
   aspect-ratio: 4 / 3; background: var(--card-2);
@@ -244,10 +246,11 @@ details.explain p { margin: 8px 0 0; color: var(--muted); }
 /* point clouds */
 .viewer { position: relative; aspect-ratio: 16 / 9; background: #0b0f19; border-radius: var(--radius-sm); overflow: hidden; }
 .viewer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.viewer-poster { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: #e2e8f0; }
+.viewer-poster { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; text-align: center; padding: 20px; color: #e2e8f0; }
 .viewer-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .28; filter: blur(2px); }
 .viewer-poster .inner { position: relative; }
-.viewer-poster p { margin: 10px 0 0; font-size: 13px; color: #cbd5e1; }
+.viewer-poster p { margin: 0 0 10px; font-size: 14px; color: #e2e8f0; }
+.viewer-poster[hidden], .viewer-poster .btn[hidden] { display: none; }
 .viewer-poster .btn { background: #fff; color: var(--black); border-color: #fff; }
 .viewer-overlay {
   position: absolute; top: 12px; left: 12px; width: 22%; max-width: 200px; aspect-ratio: 1;
@@ -282,6 +285,7 @@ footer p { margin: 4px 0; }
   .hero { padding: 40px 16px 28px; }
   .section { padding: 56px 16px; }
   .card { padding: 10px; border-radius: 12px; }
-  .thumbs { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .thumbs { gap: 8px; }
+  .thumbs .thumb { flex-basis: calc((100% - 16px) / 3); }
   .stat .num { font-size: 26px; }
 }

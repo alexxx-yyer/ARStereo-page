@@ -12,7 +12,7 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Opening `index.html` directly works for everything except the 3D viewer, which needs `http://` to fetch recordings.
+Opening `index.html` directly works for everything except the 3D viewer, which needs `http://` to fetch its scenes.
 
 ## Layout
 
@@ -24,9 +24,10 @@ Opening `index.html` directly works for everything except the 3D viewer, which n
 | `assets/js/tables.js` | Result tables, generated from the paper source (do not edit by hand) |
 | `assets/images/` | Figures exported from the paper (WebP) and `og.jpg` social preview |
 | `assets/dynamic/` | Apple Vision Pro comparison clips + thumbnails |
-| `assets/pointcloud/` | viser recordings, synced input overlays, thumbnails |
-| `viser-client/` | Prebuilt [viser](https://viser.studio) web client |
-| `tools/` | `tex_to_tables_js.py`, `ply_to_viser.py`, `shrink_viser.py` |
+| `assets/js/pointcloud.js` | Rebuilds the compact 3D scenes into viser recordings in the browser |
+| `assets/pointcloud/` | Compact 3D scenes, synced input overlays, thumbnails |
+| `viser-client/` | Prebuilt [viser](https://viser.studio) web client, plus a one-line script that reads options from the URL hash (keep it when rebuilding) |
+| `tools/` | `tex_to_tables_js.py`, `ply_to_viser.py`, `viser_to_web.py` |
 
 ## Common edits
 
@@ -36,8 +37,9 @@ Opening `index.html` directly works for everything except the 3D viewer, which n
 - **Showcase clips**: `SHOWCASE` array in `assets/js/main.js`.
 - **Point-cloud scenes**: `SCENES` array in `assets/js/main.js`. New recordings:
   `python tools/ply_to_viser.py --input <frames_dir> --output raw/<id>.viser --fps 10`, then
-  `python tools/shrink_viser.py --output-dir assets/pointcloud/recordings raw/<id>.viser` (5-9x smaller; do not run it twice on the same file).
-  Needs `pip install viser plyfile numpy zstandard msgspec`. Keep `raw/` out of git.
+  `python tools/viser_to_web.py --output-dir assets/pointcloud/scenes raw/<id>.viser` (about 2 MB per scene).
+  Needs `pip install viser plyfile numpy zstandard msgspec pillow`. `raw/` is git-ignored; the full-resolution
+  recordings of the current scenes are in commit `cb4e6f7` under `assets/pointcloud/recordings/`.
 - **Repository renamed**: update the absolute `og:image` URL in `index.html`.
 
 ## Deploy
@@ -45,4 +47,4 @@ Opening `index.html` directly works for everything except the 3D viewer, which n
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 - Do not use Git LFS: GitHub Pages does not serve LFS files.
-- Keep every file under 100 MB (recordings are 7–17 MB each).
+- Keep every file under 100 MB.
