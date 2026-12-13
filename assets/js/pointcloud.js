@@ -109,14 +109,21 @@
 
   /* Download a scene and return it as a .viser Blob. */
   async function load(base, signal) {
-    const get = async (url) => {
-      const res = await fetch(url, { signal });
-      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-      return res;
+    const get = async (url, read) => {
+      for (let tries = 1; ; tries++) {
+        try {
+          const res = await fetch(url, { signal });
+          if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+          return await read(res);
+        } catch (e) {
+          if (signal.aborted || tries === 3) throw e;
+          await new Promise((resolve) => setTimeout(resolve, 1000 * tries));
+        }
+      }
     };
     const [bin, image] = await Promise.all([
-      get(`${base}.bin`).then((r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
-      get(`${base}.webp`).then((r) => r.blob()),
+      get(`${base}.bin`, (r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
+      get(`${base}.webp`, (r) => r.blob()),
     ]);
     const pause = async () => {
       await new Promise((resolve) => setTimeout(resolve));

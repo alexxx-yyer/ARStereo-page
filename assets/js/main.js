@@ -4,6 +4,19 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Browsers never retry a failed image, so one dropped request would leave it
+   * broken. Try again up to 4 times, waiting a little longer each time. */
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img.tagName !== "IMG") return;
+    const failed = img.src;
+    const url = new URL(failed);
+    const tries = Number(url.searchParams.get("retry")) + 1;
+    if (tries > 4) return;
+    url.searchParams.set("retry", tries);
+    setTimeout(() => { if (img.src === failed) img.src = url.href; }, 1000 * tries);
+  }, true);
+
   /* ------------------------------------------------------------------
    * 1. Showcase videos (hero). Apple Vision Pro captures, zero-shot.
    * ------------------------------------------------------------------ */
@@ -179,7 +192,7 @@
     id,
     label: NAMES[id] || `Scene ${id}`,
     data: `assets/pointcloud/scenes/${id}`,
-    thumb: `assets/pointcloud/thumbs/${id}.jpg`,
+    thumb: `assets/pointcloud/thumbs/${id}.webp`,
     overlay: `assets/pointcloud/overlays/${id}.mp4`,
   }));
 
