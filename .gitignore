@@ -6,3 +6,6 @@
 __pycache__/
 *.pyc
 .venv*/
+
+# Full-resolution recordings, input of tools/shrink_viser.py
+/raw/
