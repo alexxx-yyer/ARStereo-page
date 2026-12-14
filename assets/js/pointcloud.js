@@ -112,7 +112,8 @@
     const get = async (url, read) => {
       for (let tries = 1; ; tries++) {
         try {
-          const res = await fetch(url, { signal });
+          // A retry must not get the same broken response back from the browser cache.
+          const res = await fetch(url, { signal, cache: tries > 1 ? "reload" : "default" });
           if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
           return await read(res);
         } catch (e) {

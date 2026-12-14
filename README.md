@@ -47,4 +47,5 @@ Opening `index.html` directly works for everything except the 3D viewer, which n
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 - Do not use Git LFS: GitHub Pages does not serve LFS files.
+- `.nojekyll` makes Pages publish the files as they are. If files come back empty after a deploy, push again to republish.
 - Keep every file under 100 MB.
