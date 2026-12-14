@@ -187,13 +187,21 @@
    * ------------------------------------------------------------------ */
   const VISER_CLIENT = "viser-client/";
   const CAMERA = { position: "0,0,-5", lookAt: "0,0,0", up: "0,-1,0" };
-  const NAMES = { "0147": "Mirror", "0146": "Mirror, moving", "0082": "Glass door" };
-  const SCENES = ["0147", "0083", "0035", "0146", "0040", "0044", "0082", "0088", "0089"].map((id) => ({
-    id,
-    label: NAMES[id] || `Scene ${id}`,
-    data: `assets/pointcloud/scenes/${id}`,
-    thumb: `assets/pointcloud/thumbs/${id}.webp`,
-    overlay: `assets/pointcloud/overlays/${id}.mp4`,
+  const SCENES = [
+    { id: "0147", label: "Mirror" },
+    { id: "0083", label: "Sofa" },
+    { id: "0035", label: "Glass facade" },
+    { id: "0146", label: "Mirror, moving" },
+    { id: "0040", label: "Backlit glass" },
+    { id: "0044", label: "Glass railing" },
+    { id: "0082", label: "Glass door" },
+    { id: "0088", label: "Bookshelves" },
+    { id: "0089", label: "Display case" },
+  ].map((s) => ({
+    ...s,
+    data: `assets/pointcloud/scenes/${s.id}`,
+    thumb: `assets/pointcloud/thumbs/${s.id}.webp`,
+    overlay: `assets/pointcloud/overlays/${s.id}.mp4`,
   }));
 
   (function initViewer() {
