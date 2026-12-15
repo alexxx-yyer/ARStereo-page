@@ -31,7 +31,7 @@ Opening `index.html` directly works for everything except the 3D viewer, which n
 
 ## Common edits
 
-- **Paper / arXiv / dataset links**: in `index.html`, replace the `<span class="btn" aria-disabled="true">` button with `<a class="btn" href="...">` and remove the "Soon" badge.
+- **Paper / arXiv / dataset links**: edit the `href` of the buttons in the `.actions` block of `index.html`. "Paper" points at the arXiv PDF until the AAAI proceedings are out.
 - **Author homepages**: wrap a name in the `.authors` block with `<a href="...">`.
 - **Numbers changed in the paper**: `python3 tools/tex_to_tables_js.py path/to/CameraReady2027.tex > assets/js/tables.js`. The headline tiles in Results are computed from the same data.
 - **Showcase clips**: `SHOWCASE` array in `assets/js/main.js`.
